@@ -1,0 +1,59 @@
+databaseChangeLog:
+  - changeSet:
+      id: add-users-table
+      author: s.korostik
+      comment: user registration data
+      changes:
+        - sql:
+            sql: |
+              CREATE TABLE users (
+                  id BIGSERIAL PRIMARY KEY,
+                  chat_id BIGINT NOT NULL UNIQUE,
+                  username VARCHAR(255),
+                  created_at TIMESTAMPTZ DEFAULT CURRENT_TIMESTAMP
+              );
+      rollback:
+        - sql:
+            sql: DROP TABLE IF EXISTS users;
+  - changeSet:
+      id: add-tasks-table
+      author: s.korostik
+      comment: task configuration
+      changes:
+        - sql:
+            sql: |
+              CREATE TABLE tasks (
+                  id BIGSERIAL PRIMARY KEY,
+                  user_id BIGINT NOT NULL,
+                  type VARCHAR(50) NOT NULL,
+                  config JSONB NOT NULL,
+                  schedule VARCHAR(100) NOT NULL,
+                  next_run_at TIMESTAMPTZ,
+                  is_active BOOLEAN DEFAULT TRUE,
+                  created_at TIMESTAMPTZ DEFAULT CURRENT_TIMESTAMP,
+                  CONSTRAINT fk_tasks_user FOREIGN KEY (user_id) REFERENCES users(id)
+              );
+              CREATE INDEX idx_tasks_next_run_at ON tasks(next_run_at);
+      rollback:
+        - sql:
+            sql: |
+              DROP INDEX IF EXISTS idx_tasks_next_run_at;
+              DROP TABLE IF EXISTS tasks;
+  - changeSet:
+      id: add-task-executions-table
+      author: s.korostik
+      comment: task execution audit log
+      changes:
+        - sql:
+            sql: |
+              CREATE TABLE task_executions (
+                  id BIGSERIAL PRIMARY KEY,
+                  task_id BIGINT NOT NULL,
+                  status VARCHAR(20) NOT NULL,
+                  result_payload TEXT,
+                  executed_at TIMESTAMPTZ DEFAULT CURRENT_TIMESTAMP,
+                  CONSTRAINT fk_executions_task FOREIGN KEY (task_id) REFERENCES tasks(id)
+              );
+      rollback:
+        - sql:
+            sql: DROP TABLE IF EXISTS task_executions;
